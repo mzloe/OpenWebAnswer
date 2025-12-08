@@ -9,11 +9,34 @@ Components:
 - cleaner.py: Text normalization and cleaning
 - models.py: Data models for documents and chunks
 
-TODO:
-- [ ] Implement content parser for multiple formats
-- [ ] Implement text chunking with overlap
-- [ ] Implement text cleaner with normalization
-- [ ] Write unit tests for each component
+Example usage:
+    from ingestion import parse_document, clean_text, chunk_text
+    
+    # Parse document
+    result = parse_document(html_content, content_type="html")
+    title = result['title']
+    body = result['body_text']
+    
+    # Clean text
+    cleaned = clean_text(body, remove_urls=True)
+    
+    # Chunk for embedding
+    chunks = chunk_text(cleaned, mode="token", chunk_size=512, overlap=50)
 """
 
-__all__ = []
+from .parser import parse_document
+from .cleaner import clean_text
+from .chunker import chunk_text, estimate_tokens
+from .models import Document, Chunk, ParsedContent, CleanedContent, ChunkBatch
+
+__all__ = [
+    "parse_document",
+    "clean_text",
+    "chunk_text",
+    "estimate_tokens",
+    "Document",
+    "Chunk",
+    "ParsedContent",
+    "CleanedContent",
+    "ChunkBatch",
+]
