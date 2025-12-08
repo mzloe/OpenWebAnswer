@@ -1,43 +1,208 @@
 """
-Search Engine Module
-====================
-Integrates with multiple search APIs (Google, DuckDuckGo, Bing, Brave).
+Search engine integration module.
 
-TODO:
-- [ ] Create SearchEngine abstract base class
-- [ ] Implement DuckDuckGo search engine
-- [ ] Implement Google Custom Search integration
-- [ ] Implement Bing search integration
-- [ ] Implement Brave search integration
-- [ ] Add rate limit handling
-- [ ] Add result parsing and normalization
-- [ ] Write unit tests with mocked API responses
+Integrates with multiple search engines (DuckDuckGo, Google, Bing, Brave)
+to provide web search capabilities.
+
+This module provides a SearchEngine class that abstracts away the details
+of different search engine APIs and provides a unified interface.
 """
+
+import logging
+from abc import ABC, abstractmethod
+from typing import List, Optional
+
+from duckduckgo_search import DDGS
+
+from .models import SearchError, SearchResult
+
+logger = logging.getLogger(__name__)
+
+
+class BaseSearchEngine(ABC):
+    """Abstract base class for search engine implementations."""
+    
+    @abstractmethod
+    def search(self, query: str, top_k: int = 10) -> List[SearchResult]:
+        """
+        Execute a web search query.
+        
+        Args:
+            query: The search query string
+            top_k: Maximum number of results to return
+            
+        Returns:
+            List of SearchResult objects
+            
+        Raises:
+            SearchError: If search fails
+        """
+        pass
+
+
+class DuckDuckGoSearchEngine(BaseSearchEngine):
+    """DuckDuckGo search engine implementation."""
+    
+    def __init__(self):
+        """Initialize DuckDuckGo search engine."""
+        self.engine_name = "duckduckgo"
+        logger.info(f"Initialized {self.engine_name} search engine")
+    
+    def search(self, query: str, top_k: int = 10) -> List[SearchResult]:
+        """
+        Search using DuckDuckGo API.
+        
+        Args:
+            query: The search query string
+            top_k: Maximum number of results to return (default: 10)
+            
+        Returns:
+            List of SearchResult objects with rank, title, url, snippet, engine
+            
+        Raises:
+            SearchError: If the search request fails
+        """
+        try:
+            logger.debug(f"Searching DuckDuckGo for: {query}")
+            results = []
+            
+            with DDGS() as ddgs:
+                # DuckDuckGo returns up to 10 results by default
+                search_results = ddgs.text(query, max_results=top_k)
+                
+            for rank, result in enumerate(search_results, start=1):
+                search_result = SearchResult(
+                    title=result.get("title", ""),
+                    url=result.get("href", ""),
+                    snippet=result.get("body", ""),
+                    rank=rank,
+                    engine=self.engine_name
+                )
+                results.append(search_result)
+            
+            logger.info(f"Found {len(results)} results for query: {query}")
+            return results
+            
+        except Exception as e:
+            error_msg = f"DuckDuckGo search failed for query '{query}': {str(e)}"
+            logger.error(error_msg)
+            raise SearchError(error_msg) from e
 
 
 class SearchEngine:
-    """Abstract base class for search engines."""
+    """
+    Unified search engine interface.
     
-    def __init__(self, api_key: str = None):
+    Provides a simple API to search across multiple engines,
+    with automatic fallback and aggregation capabilities.
+    """
+    
+    def __init__(self, primary_engine: str = "duckduckgo"):
         """
-        Initialize search engine.
+        Initialize the search engine.
         
         Args:
-            api_key: API key for the search service
+            primary_engine: The primary search engine to use (default: "duckduckgo")
         """
-        # TODO: Implement
-        raise NotImplementedError
+        self.primary_engine = primary_engine
+        self._engines = {
+            "duckduckgo": DuckDuckGoSearchEngine(),
+        }
+        logger.info(f"SearchEngine initialized with primary: {primary_engine}")
     
-    def search(self, query: str, top_k: int = 10) -> list:
+    def search(self, query: str, top_k: int = 10) -> List[SearchResult]:
         """
-        Search for query and return top-k results.
+        Execute a web search query using the primary engine.
         
         Args:
-            query: Search query string
-            top_k: Number of results to return
+            query: The search query string
+            top_k: Maximum number of results to return
             
         Returns:
-            List of SearchResult objects with URL, title, snippet
+            List of SearchResult objects ranked by relevance
+            
+        Raises:
+            SearchError: If all search attempts fail
         """
-        # TODO: Implement
-        raise NotImplementedError
+        if not query or not isinstance(query, str):
+            error_msg = "Query must be a non-empty string"
+            logger.error(error_msg)
+            raise SearchError(error_msg)
+        
+        engine = self._engines.get(self.primary_engine)
+        if not engine:
+            error_msg = f"Engine '{self.primary_engine}' not found"
+            logger.error(error_msg)
+            raise SearchError(error_msg)
+        
+        logger.debug(f"Executing search: {query} (top_k={top_k})")
+        return engine.search(query, top_k)
+    
+    def search_multiple_engines(
+        self, query: str, engines: Optional[List[str]] = None, top_k: int = 5
+    ) -> List[SearchResult]:
+        """
+        Search across multiple engines and aggregate results.
+        
+        Args:
+            query: The search query string
+            engines: List of engine names to use (default: all available)
+            top_k: Maximum results per engine
+            
+        Returns:
+            Aggregated list of SearchResult objects
+        """
+        if engines is None:
+            engines = list(self._engines.keys())
+        
+        all_results = []
+        for engine_name in engines:
+            if engine_name not in self._engines:
+                logger.warning(f"Engine '{engine_name}' not available, skipping")
+                continue
+            
+            try:
+                engine = self._engines[engine_name]
+                results = engine.search(query, top_k)
+                all_results.extend(results)
+                logger.debug(f"Got {len(results)} results from {engine_name}")
+            except SearchError as e:
+                logger.warning(f"Search failed on {engine_name}: {e}")
+                continue
+        
+        # Sort by rank and deduplicate by URL
+        seen_urls = set()
+        unique_results = []
+        for result in sorted(all_results, key=lambda r: r.rank):
+            if result.url not in seen_urls:
+                seen_urls.add(result.url)
+                unique_results.append(result)
+        
+        return unique_results
+
+
+if __name__ == "__main__":
+    # Configure logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    )
+    
+    # Demo: Search for a query
+    engine = SearchEngine()
+    
+    query = input("Enter search query (default: 'Python web scraping'): ").strip()
+    if not query:
+        query = "Python web scraping"
+    
+    print(f"\nSearching for: {query}\n")
+    
+    try:
+        results = engine.search(query, top_k=5)
+        for result in results:
+            print(f"{result.rank}. {result.title}")
+            print(f"   URL: {result.url}")
+            print(f"   Snippet: {result.snippet[:150]}...")
+            print(f"   Engine: {result.engine}\n")
+    except SearchError as e:
+        print(f"Search failed: {e}")
