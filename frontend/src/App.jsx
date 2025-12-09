@@ -1,14 +1,18 @@
-/*
-Root App Component
-==================
-Main application component with routing.
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import HomePage from './pages/HomePage';
+import './styles/global.css';
 
-TODO:
-- [ ] Create App component
-- [ ] Setup React Router
-- [ ] Add routes for HomePage, HistoryPage, AdminPage
-- [ ] Add header/navigation
-- [ ] Setup context providers (theme, auth, etc.)
-*/
+export const App = () => {
+  return (
+    <Router>
+      <div className="app">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </div>
+    </Router>
+  );
+};
 
-// TODO: Implement App component
+export default App;

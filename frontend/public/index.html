@@ -1,23 +1,16 @@
-<!--
-Main Frontend Application
-==========================
-Root HTML template for React/Vue application.
-
-TODO:
-- [ ] Create index.html with app container
-- [ ] Link to CSS and JS bundles
-- [ ] Add viewport meta tags
--->
-
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OpenWebAnswer - Open-Domain QA System</title>
+    <meta name="description" content="OpenWebAnswer - Get instant answers from the web powered by AI" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>OpenWebAnswer - Real-time QA</title>
   </head>
   <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
-    <!-- TODO: Scripts loaded by bundler -->
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

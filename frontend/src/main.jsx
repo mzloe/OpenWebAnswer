@@ -1,11 +1,10 @@
-/*
-Frontend Entry Point
-====================
-Bootstrap React/Vue application.
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './styles/global.css';
 
-TODO:
-- [ ] Mount React app to #root element
-- [ ] Setup providers (Router, Theme, etc.)
-*/
-
-// TODO: Implement main entry
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
