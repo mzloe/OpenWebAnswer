@@ -3,45 +3,116 @@ Vector Store Abstract Interface
 ===============================
 Abstract base class for vector store implementations.
 
-TODO:
-- [ ] Define VectorStore abstract class
-- [ ] Define required methods: add, search, delete, batch_add
-- [ ] Define IndexMetadata structure
+Provides:
+- VectorStore: Abstract interface for all vector store backends
+- VectorSearchResult: Dataclass for search results
+- Common interface for FAISS, Weaviate, Pinecone, etc.
 """
 
+from abc import ABC, abstractmethod
+from typing import List, Dict, Any, Optional
+from dataclasses import dataclass
 
-class VectorStore:
-    """Abstract interface for vector stores."""
+
+@dataclass
+class VectorSearchResult:
+    """Result of vector search operation."""
     
-    def add(self, embedding: list, metadata: dict = None) -> str:
+    embedding_id: str
+    """ID of the embedding"""
+    
+    distance: float
+    """Distance/similarity score (lower is more similar)"""
+    
+    metadata: Dict[str, Any]
+    """Associated metadata (document info, chunk index, etc.)"""
+
+
+class VectorStore(ABC):
+    """
+    Abstract base class for vector store implementations.
+    
+    Defines the interface that all vector store backends must implement.
+    Supports FAISS, Weaviate, Pinecone, Qdrant, and similar systems.
+    
+    Features:
+    - Single and batch embeddings
+    - Efficient similarity search
+    - Metadata persistence
+    - Disk persistence
+    """
+    
+    @abstractmethod
+    def __init__(self, dimension: int, **kwargs):
         """
-        Add an embedding to the store.
+        Initialize vector store.
         
         Args:
-            embedding: Embedding vector
-            metadata: Associated metadata (url, chunk_index, etc.)
+            dimension: Embedding dimension
+            **kwargs: Implementation-specific arguments
+        """
+        self.dimension = dimension
+    
+    @abstractmethod
+    def add(
+        self,
+        embedding: List[float],
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Add embedding to store.
+        
+        Args:
+            embedding: Embedding vector (list of floats)
+            metadata: Optional metadata dict
             
         Returns:
-            ID of the stored embedding
+            ID of added embedding
         """
-        raise NotImplementedError
+        pass
     
-    def search(self, embedding: list, top_k: int = 5) -> list:
+    @abstractmethod
+    def add_batch(
+        self,
+        embeddings: List[List[float]],
+        metadatas: Optional[List[Dict[str, Any]]] = None
+    ) -> List[str]:
+        """
+        Add multiple embeddings to store.
+        
+        Args:
+            embeddings: List of embedding vectors
+            metadatas: Optional list of metadata dicts
+            
+        Returns:
+            List of added embedding IDs
+        """
+        pass
+    
+    @abstractmethod
+    def search(
+        self,
+        embedding: List[float],
+        top_k: int = 5,
+        distance_threshold: Optional[float] = None
+    ) -> List[VectorSearchResult]:
         """
         Search for similar embeddings.
         
         Args:
             embedding: Query embedding vector
             top_k: Number of results to return
+            distance_threshold: Optional distance threshold
             
         Returns:
-            List of (id, score, metadata) tuples
+            List of search results with distances
         """
-        raise NotImplementedError
+        pass
     
+    @abstractmethod
     def delete(self, embedding_id: str) -> bool:
         """
-        Delete an embedding from the store.
+        Delete embedding by ID.
         
         Args:
             embedding_id: ID of embedding to delete
@@ -49,26 +120,49 @@ class VectorStore:
         Returns:
             True if deleted, False if not found
         """
-        raise NotImplementedError
+        pass
     
-    def batch_add(self, embeddings: list, metadatas: list = None) -> list:
+    @abstractmethod
+    def get_size(self) -> int:
         """
-        Add multiple embeddings at once.
+        Get number of embeddings in store.
         
-        Args:
-            embeddings: List of embedding vectors
-            metadatas: List of metadata dicts (optional)
-            
         Returns:
-            List of embedding IDs
+            Number of stored embeddings
         """
-        raise NotImplementedError
+        pass
     
-    def get_stats(self) -> dict:
+    @abstractmethod
+    def get_stats(self) -> Dict[str, Any]:
         """
         Get statistics about the vector store.
         
         Returns:
             Dict with size, memory usage, etc.
         """
-        raise NotImplementedError
+        pass
+    
+    @abstractmethod
+    def save(self, path: str) -> None:
+        """
+        Persist store to disk.
+        
+        Args:
+            path: Path to save to
+        """
+        pass
+    
+    @abstractmethod
+    def load(self, path: str) -> None:
+        """
+        Load store from disk.
+        
+        Args:
+            path: Path to load from
+        """
+        pass
+    
+    @abstractmethod
+    def clear(self) -> None:
+        """Clear all embeddings from store."""
+        pass
