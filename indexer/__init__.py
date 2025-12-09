@@ -9,12 +9,41 @@ Components:
 - indexer.py: High-level indexing API
 - models.py: Data models for indexed documents
 
-TODO:
-- [ ] Define VectorStore abstract interface
-- [ ] Implement FAISS backend
-- [ ] Implement Weaviate backend (optional)
-- [ ] Create Indexer class for high-level operations
-- [ ] Write unit and integration tests
+Usage:
+    >>> from indexer import Indexer
+    >>> from indexer.vector_stores import FAISSVectorStore
+    >>> from embedding import EmbeddingEngine
+    >>> 
+    >>> # Initialize components
+    >>> vector_store = FAISSVectorStore(dimension=384)
+    >>> embedding_engine = EmbeddingEngine()
+    >>> 
+    >>> # Create indexer
+    >>> indexer = Indexer(vector_store, embedding_engine)
+    >>> 
+    >>> # Index documents
+    >>> doc_id = indexer.index_document(
+    ...     url="https://example.com",
+    ...     chunks=["text chunk 1", "text chunk 2"],
+    ...     title="Example Document"
+    ... )
 """
 
-__all__ = []
+from .indexer import Indexer
+from .models import (
+    IndexedDoc,
+    IndexMetadata,
+    ChunkIndexingResult,
+    IndexingBatchResult
+)
+from .vector_store import VectorStore, VectorSearchResult
+
+__all__ = [
+    "Indexer",
+    "IndexedDoc",
+    "IndexMetadata",
+    "ChunkIndexingResult",
+    "IndexingBatchResult",
+    "VectorStore",
+    "VectorSearchResult",
+]
