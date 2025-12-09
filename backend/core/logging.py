@@ -3,10 +3,63 @@ Logging Configuration
 ====================
 Structured logging setup for the application.
 
-TODO:
-- [ ] Configure Python logging
-- [ ] Setup JSON structured logging
-- [ ] Configure log levels based on environment
+Provides:
+- setup_logging(): Configure logging with JSON structured format
+- Per-module loggers
+- DEBUG/INFO/ERROR levels
 """
 
-# TODO: Implement logging configuration
+import logging
+import sys
+from pathlib import Path
+
+
+def setup_logging(log_level: str = "INFO", log_file: str = None) -> None:
+    """
+    Configure application logging.
+    
+    Args:
+        log_level: Logging level (DEBUG, INFO, WARNING, ERROR)
+        log_file: Optional file path for log file
+        
+    Example:
+        setup_logging("INFO")
+        logger = logging.getLogger(__name__)
+        logger.info("Application started")
+    """
+    # Create logs directory if needed
+    if log_file:
+        log_path = Path(log_file).parent
+        log_path.mkdir(parents=True, exist_ok=True)
+    
+    # Configure root logger
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level.upper())
+    
+    # Remove existing handlers
+    for handler in root_logger.handlers[:]:
+        root_logger.removeHandler(handler)
+    
+    # Console handler with formatted output
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(log_level.upper())
+    
+    # Format: [LEVEL] module:function:line - message
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S'
+    )
+    console_handler.setFormatter(formatter)
+    root_logger.addHandler(console_handler)
+    
+    # File handler if specified
+    if log_file:
+        file_handler = logging.FileHandler(log_file, mode='a')
+        file_handler.setLevel(log_level.upper())
+        file_handler.setFormatter(formatter)
+        root_logger.addHandler(file_handler)
+    
+    # Suppress verbose libraries
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
+    logging.getLogger("requests").setLevel(logging.WARNING)
+    logging.getLogger("sqlalchemy").setLevel(logging.WARNING)

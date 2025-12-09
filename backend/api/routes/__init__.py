@@ -1,3 +1,5 @@
 """API route handlers."""
 
-__all__ = []
+from . import query, health, cache, history, admin
+
+__all__ = ["query", "health", "cache", "history", "admin"]

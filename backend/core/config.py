@@ -99,7 +99,5 @@ class Settings(BaseSettings):
         case_sensitive = False
         # Allow population from environment variables
         from_attributes = True
-
-
-# Global settings instance
-settings = Settings()
+        # Allow extra fields from .env file (feature flags, etc.)
+        extra = "ignore"

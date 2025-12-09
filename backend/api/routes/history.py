@@ -3,11 +3,13 @@ Query History API Routes
 ========================
 Endpoints for retrieving query history.
 
-TODO:
-- [ ] GET /history: List recent queries
-- [ ] GET /history/{id}: Get query details
-- [ ] Support pagination
-- [ ] Filter by date range, mode, etc.
+Phase 2 will implement:
+- GET /history: List recent queries with pagination
+- GET /history/{id}: Get query details
 """
 
-# TODO: Implement history endpoints
+from fastapi import APIRouter
+
+router = APIRouter(tags=["history"], prefix="/history")
+
+# Placeholder - will be implemented in Phase 2

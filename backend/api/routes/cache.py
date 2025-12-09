@@ -3,11 +3,14 @@ Cache Management API Routes
 ==========================
 Endpoints for cache statistics and manual invalidation.
 
-TODO:
-- [ ] GET /cache/status: Return cache statistics
-- [ ] DELETE /cache/{url}: Invalidate specific cache entry
-- [ ] POST /cache/refresh: Trigger background refresh
-- [ ] Handle cache operations
+Phase 2 will implement:
+- GET /cache/status: Cache statistics
+- DELETE /cache/{url}: Invalidate cache
+- POST /cache/refresh: Trigger refresh
 """
 
-# TODO: Implement cache endpoints
+from fastapi import APIRouter
+
+router = APIRouter(tags=["cache"], prefix="/cache")
+
+# Placeholder - will be implemented in Phase 2
