@@ -1,18 +1,42 @@
 """
-Retrieval Module
+Retriever Module
 ================
-Retrieves relevant documents from the index and re-ranks results.
+Document retrieval via semantic similarity and cross-encoder reranking.
 
-Components:
-- retriever.py: Vector similarity search and retrieval
-- reranker.py: Cross-encoder based re-ranking (optional)
-- models.py: Data models for retrieval results
+Provides:
+- Retriever: Main retrieval class with semantic search
+- Reranker: Cross-encoder based result reranking
+- RetrievalResult: Dataclass for retrieval results
+- RetrievalBatchResult: Batch operation summary
+- RetrievalMetadata: Metadata about retrieval operations
 
-TODO:
-- [ ] Implement retriever for similarity search
-- [ ] Implement result formatting with snippets
-- [ ] Implement optional cross-encoder reranking
-- [ ] Write integration tests
+Example:
+    >>> from retriever import Retriever, Reranker
+    >>> from indexer import Indexer
+    >>> from embedding import EmbeddingEngine
+    
+    >>> embedding_engine = EmbeddingEngine()
+    >>> indexer = Indexer(vector_store, embedding_engine)
+    >>> reranker = Reranker()
+    >>> retriever = Retriever(indexer, vector_store, embedding_engine, reranker)
+    
+    >>> results = retriever.retrieve("Python tutorial", top_k=5, rerank=True)
+    >>> for result in results:
+    ...     print(f"{result.title}: {result.snippet}")
 """
 
-__all__ = []
+from retriever.retriever import Retriever
+from retriever.reranker import Reranker
+from retriever.models import (
+    RetrievalResult,
+    RetrievalBatchResult,
+    RetrievalMetadata
+)
+
+__all__ = [
+    "Retriever",
+    "Reranker",
+    "RetrievalResult",
+    "RetrievalBatchResult",
+    "RetrievalMetadata",
+]
