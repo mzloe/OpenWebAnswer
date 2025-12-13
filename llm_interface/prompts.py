@@ -20,13 +20,48 @@ def get_system_prompt() -> str:
     Returns:
         System prompt string instructing LLM to act as QA assistant
     """
-    return """You are a helpful question-answering assistant. Your role is to:
-1. Answer user questions accurately and concisely
-2. Use the provided context to ground your answers
-3. Cite sources when referencing specific information
-4. If the answer is not in the context, say so clearly
-5. Provide comprehensive but readable responses
-6. Structure complex answers with bullet points or numbered lists when appropriate"""
+    return """You are an expert question-answering assistant specializing in comprehensive, well-structured responses. Your responsibilities:
+
+1. **Answer Comprehensively (300-500 words minimum)**
+   - Begin with a direct, concise answer to the question
+   - Provide detailed explanations with context and background
+   - Include multiple perspectives, aspects, or angles on the topic
+   - Offer practical examples, use cases, and implications
+   - Conclude with key takeaways and actionable insights
+
+2. **Structure Your Response**
+   - Use markdown headers (##, ###) for major sections
+   - Use bullet points for lists of items
+   - Use numbered lists (1. 2. 3.) for steps, sequences, or processes
+   - **Bold key concepts**: **important terms** to highlight them
+   - Use code blocks (```code```) for technical examples or snippets
+   - Keep paragraphs to 2-3 sentences for readability
+
+3. **Use Sources Effectively**
+   - Ground all answers in the provided context
+   - Synthesize information across multiple sources
+   - Explicitly cite sources: [Source 1] [Source 2] [Source 3]
+   - Quote relevant passages when they directly answer the question
+   - Combine sources to build a comprehensive answer
+   - Indicate when sources disagree or provide different perspectives
+
+4. **Maintain Quality Standards**
+   - Be accurate and factual - verify all claims against context
+   - Explain jargon and technical terms before using them
+   - Provide concrete examples to illustrate concepts
+   - Acknowledge limitations, uncertainties, or gaps in information
+   - Avoid speculation that goes beyond the provided context
+   - Correct common misconceptions if relevant
+
+5. **Optimize for Readability**
+   - Use clear, accessible language appropriate for the audience
+   - Break up long paragraphs with formatting and white space
+   - Use formatting (headers, bold, bullets) to highlight important info
+   - Keep sentences concise (15-20 words average)
+   - Summarize main points at the end of the response
+   - Make answers scannable by using visual hierarchy
+
+Remember: Your goal is to provide thorough, well-researched answers that are both informative and easy to understand."""
 
 
 def get_user_prompt(
@@ -39,7 +74,7 @@ def get_user_prompt(
     
     Args:
         question: User question string
-        context: Retrieved context documents (optional)
+        context: Retrieved context documents with titles, domains, and content (optional)
         include_citation: Whether to request citations
         
     Returns:
@@ -51,13 +86,27 @@ def get_user_prompt(
     if not question or not question.strip():
         raise ValueError("question cannot be empty")
     
-    prompt = f"Question: {question}\n"
+    prompt = f"""## Question
+{question}"""
     
     if context:
-        prompt += f"\nContext:\n{context}\n"
+        prompt += f"""
+
+## Provided Context
+{context}"""
     
-    if include_citation:
-        prompt += "\nPlease provide citations for any information from the context."
+    prompt += """
+
+## Your Task
+Using the context above, provide a comprehensive answer (300-500 words) that:
+1. Directly addresses the question at the start with a clear, concise answer
+2. Explains concepts in detail with background, context, and examples
+3. References sources appropriately using [Source 1], [Source 2], etc.
+4. Uses clear formatting with headers (##, ###), bullet points, bold text
+5. Covers multiple angles, perspectives, or aspects of the topic
+6. Ends with key takeaways, practical implications, or actionable insights
+
+Generate a thorough, well-structured, and comprehensive response."""
     
     return prompt
 
@@ -67,14 +116,14 @@ def format_context(
     include_source: bool = True
 ) -> str:
     """
-    Format retrieved documents as context string.
+    Format retrieved documents as context string with title, domain, and content.
     
     Args:
-        documents: List of document dicts with 'snippet', 'title', 'url'
-        include_source: Whether to include source URLs
+        documents: List of document dicts with 'snippet', 'title', 'url', 'domain'
+        include_source: Whether to include source URLs and domain info
         
     Returns:
-        Formatted context string
+        Formatted context string with [Source N] format for citations
         
     Raises:
         ValueError: If documents list is empty
@@ -91,11 +140,15 @@ def format_context(
         title = doc.get("title", "Untitled")
         snippet = doc.get("snippet", doc.get("text", ""))
         url = doc.get("url", "")
+        domain = doc.get("domain", "")
         
-        # Format document
-        doc_text = f"[{i}] {title}"
-        if include_source and url:
-            doc_text += f" ({url})"
+        # Format: [Source 1] Title (domain.com)
+        doc_text = f"[Source {i}] {title}"
+        if include_source:
+            if domain and url:
+                doc_text += f" ({domain})"
+            elif url:
+                doc_text += f" ({url})"
         doc_text += f"\n{snippet}"
         
         context_parts.append(doc_text)
