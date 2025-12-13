@@ -12,7 +12,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import List, Optional
 
-from duckduckgo_search import DDGS
+from ddgs import DDGS
 
 from .models import SearchError, SearchResult
 
@@ -50,7 +50,7 @@ class DuckDuckGoSearchEngine(BaseSearchEngine):
     
     def search(self, query: str, top_k: int = 10) -> List[SearchResult]:
         """
-        Search using DuckDuckGo API.
+        Search using DuckDuckGo API directly (via ddgs package).
         
         Args:
             query: The search query string
@@ -66,21 +66,64 @@ class DuckDuckGoSearchEngine(BaseSearchEngine):
             logger.debug(f"Searching DuckDuckGo for: {query}")
             results = []
             
-            with DDGS() as ddgs:
-                # DuckDuckGo returns up to 10 results by default
-                search_results = ddgs.text(query, max_results=top_k)
+            # Chinese domain patterns to exclude
+            chinese_domains = [
+                'baidu.com', 'zhihu.com', 'qq.com', 'sina.com.cn', 'sina.com',
+                'weibo.com', 'douban.com', 'renren.com', 'tencent.com', 'aliyun.com',
+                'sohu.com', 'netease.com', 'cnblogs.com', 'csdn.net', 'tmall.com',
+                'taobao.com', 'jd.com', 'dazhong.com', 'weixin.qq.com'
+            ]
+            
+            # Use ddgs for direct DuckDuckGo API access
+            ddgs = DDGS()
+            
+            # Get results from DuckDuckGo
+            search_results = list(ddgs.text(
+                query, 
+                max_results=top_k * 5,  # Get 5x to filter out bad sources
+                tieba=False  # Exclude Baidu Tieba results
+            ))
+            
+            logger.debug(f"DuckDuckGo returned {len(search_results)} raw results before filtering")
+            
+            # Filter and collect valid results
+            for result in search_results:
+                if len(results) >= top_k:
+                    break
+                    
+                title = result.get("title", "")
+                url = result.get("href", "")
+                snippet = result.get("body", "")
                 
-            for rank, result in enumerate(search_results, start=1):
+                # Skip Chinese domains
+                is_chinese = any(domain in url.lower() for domain in chinese_domains)
+                if is_chinese:
+                    logger.debug(f"Skipping Chinese domain: {url}")
+                    continue
+                
+                # Count Chinese characters
+                chinese_char_count = sum(1 for c in title + snippet 
+                                        if ord(c) >= 0x4E00 and ord(c) <= 0x9FFF)
+                if chinese_char_count > 5:
+                    logger.debug(f"Skipping non-English content: {url} ({chinese_char_count} Chinese chars)")
+                    continue
+                
+                # Ensure URL is valid
+                if not url or not url.startswith(('http://', 'https://')):
+                    logger.debug(f"Skipping invalid URL: {url}")
+                    continue
+                
                 search_result = SearchResult(
-                    title=result.get("title", ""),
-                    url=result.get("href", ""),
-                    snippet=result.get("body", ""),
-                    rank=rank,
+                    title=title,
+                    url=url,
+                    snippet=snippet,
+                    rank=len(results) + 1,
                     engine=self.engine_name
                 )
                 results.append(search_result)
+                logger.debug(f"Added result #{len(results)}: {title[:60]}...")
             
-            logger.info(f"Found {len(results)} results for query: {query}")
+            logger.info(f"Found {len(results)} valid results for query: {query}")
             return results
             
         except Exception as e:

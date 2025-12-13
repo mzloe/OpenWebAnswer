@@ -68,9 +68,15 @@ class HTTPFetcher:
         self.session.mount("http://", adapter)
         self.session.mount("https://", adapter)
         
-        # Default user-agent
+        # Default user-agent and headers to look like browser
         self.session.headers.update({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.5",
+            "Accept-Encoding": "gzip, deflate",
+            "DNT": "1",
+            "Connection": "keep-alive",
+            "Upgrade-Insecure-Requests": "1"
         })
         
         logger.info(f"HTTPFetcher initialized (timeout={timeout}s, retries={max_retries})")

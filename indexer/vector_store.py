@@ -166,3 +166,41 @@ class VectorStore(ABC):
     def clear(self) -> None:
         """Clear all embeddings from store."""
         pass
+    
+    @abstractmethod
+    def verify_integrity(self) -> bool:
+        """
+        Verify store integrity and consistency.
+        
+        Returns:
+            True if store is consistent, False if issues found
+        """
+        pass
+    
+    @abstractmethod
+    def rebuild_from_chunks(self, chunks_data: List[Dict[str, Any]]) -> bool:
+        """
+        Rebuild store from chunk data.
+        
+        Useful for recovering from corruption or migration.
+        
+        Args:
+            chunks_data: List of dicts with embedding and metadata
+            
+        Returns:
+            True if rebuild successful
+        """
+        pass
+    
+    @abstractmethod
+    def get_metadata(self, embedding_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Get metadata for an embedding.
+        
+        Args:
+            embedding_id: ID of embedding
+            
+        Returns:
+            Metadata dict or None if not found
+        """
+        pass
