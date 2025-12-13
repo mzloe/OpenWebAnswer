@@ -3,79 +3,81 @@ import '../styles/components.css';
 
 export const QueryInput = ({ onSubmit, loading = false }) => {
   const [question, setQuestion] = useState('');
-  const [mode, setMode] = useState('realtime');
+  const [model, setModel] = useState('huggingface');
   const [topK, setTopK] = useState(3);
+
+  const models = [
+    { value: 'huggingface', label: 'Smart' },
+    { value: 'openai', label: 'GPT-4' },
+    { value: 'anthropic', label: 'Claude' },
+  ];
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (question.trim()) {
-      onSubmit(question, mode, topK);
+      onSubmit(question, 'realtime', topK);
+      setQuestion('');
     }
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && e.ctrlKey && question.trim()) {
-      handleSubmit(e);
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (question.trim()) {
+        handleSubmit(e);
+      }
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="query-input-form">
-      <div className="query-input-container">
-        <div className="query-input-field">
-          <textarea
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask any question... (Press Ctrl+Enter to search)"
-            className="query-input"
-            disabled={loading}
-            rows="3"
-            maxLength="2000"
-          />
-          <div className="input-char-count">
-            {question.length} / 2000
-          </div>
-        </div>
+    <form onSubmit={handleSubmit} className="input-wrapper">
+      <div className="input-field-group">
+        <textarea
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Message OpenWebAnswer..."
+          className="input-field"
+          disabled={loading}
+          maxLength="2000"
+          rows="1"
+        />
+      </div>
 
-        <div className="query-controls">
-          <div className="control-group">
-            <label htmlFor="mode-select">Mode:</label>
-            <select
-              id="mode-select"
-              value={mode}
-              onChange={(e) => setMode(e.target.value)}
-              disabled={loading}
-              className="mode-select"
-            >
-              <option value="realtime">Real-time Search</option>
-              <option value="cached">Cached Only</option>
-              <option value="hybrid">Hybrid (Smart)</option>
-            </select>
-          </div>
+      <div className="input-controls">
+        <select
+          value={topK}
+          onChange={(e) => setTopK(parseInt(e.target.value))}
+          disabled={loading}
+          className="sources-selector"
+          title="Number of sources to search from"
+        >
+          <option value={1}>1 source</option>
+          <option value={3}>3 sources</option>
+          <option value={5}>5 sources</option>
+          <option value={10}>10 sources</option>
+        </select>
 
-          <div className="control-group">
-            <label htmlFor="top-k-input">Results:</label>
-            <input
-              id="top-k-input"
-              type="number"
-              min="1"
-              max="20"
-              value={topK}
-              onChange={(e) => setTopK(parseInt(e.target.value) || 3)}
-              disabled={loading}
-              className="top-k-input"
-            />
-          </div>
+        <select
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          disabled={loading}
+          className="model-selector"
+        >
+          {models.map((m) => (
+            <option key={m.value} value={m.value}>
+              {m.label}
+            </option>
+          ))}
+        </select>
 
-          <button
-            type="submit"
-            disabled={loading || !question.trim()}
-            className="search-button"
-          >
-            {loading ? 'Searching...' : 'Search'}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={loading || !question.trim()}
+          className="submit-button"
+        >
+          {loading ? '...' : '→'}
+        </button>
       </div>
     </form>
   );
