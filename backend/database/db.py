@@ -14,12 +14,9 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.pool import StaticPool
 
-from backend.core.config import Settings
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
-
-# Get settings
-settings = Settings()
 
 # Create engine with appropriate settings for SQLite or PostgreSQL
 if "sqlite" in settings.database_url.lower():

@@ -20,8 +20,8 @@ TOKENS_PER_WORD_RATIO = 1.3
 def chunk_text(
     text: str,
     mode: str = "token",
-    chunk_size: int = 512,
-    overlap: int = 50
+    chunk_size: int = 1000,
+    overlap: int = 100
 ) -> List[str]:
     """
     Split text into chunks with optional overlap.

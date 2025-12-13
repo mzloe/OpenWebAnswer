@@ -22,6 +22,8 @@ class Document(BaseModel):
     title: Optional[str] = Field(None, description="Page title")
     snippet: str = Field(..., description="Relevant text snippet")
     relevance_score: float = Field(..., ge=0, le=1, description="Relevance score (0-1)")
+    quality_score: float = Field(default=0.0, ge=0, le=1, description="Quality score based on domain authority, content quality, and freshness (0-1)")
+    quality_reason: Optional[str] = Field(None, description="Explanation for quality score (e.g., 'High quality domain', 'Outdated content')")
     metadata: Optional[dict] = Field(default_factory=dict, description="Additional metadata")
     
     class Config:
@@ -31,6 +33,8 @@ class Document(BaseModel):
                 "title": "Example Article",
                 "snippet": "This is a relevant snippet from the page...",
                 "relevance_score": 0.95,
+                "quality_score": 0.85,
+                "quality_reason": "High quality domain with recent content",
                 "metadata": {"source_type": "article", "language": "en"}
             }
         }
@@ -59,6 +63,21 @@ class QueryRequest(BaseModel):
         }
 
 
+class FollowupQuestion(BaseModel):
+    """Follow-up question suggestion."""
+    
+    text: str = Field(..., description="Suggested follow-up question")
+    type: Optional[str] = Field(None, description="Question type: expansion, clarification, related, deeper")
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "text": "What are the main tourist attractions in Paris?",
+                "type": "expansion"
+            }
+        }
+
+
 class QueryResponse(BaseModel):
     """Complete QA response."""
     
@@ -66,9 +85,11 @@ class QueryResponse(BaseModel):
     question: str = Field(..., description="Original question")
     answer: str = Field(..., description="Generated answer")
     sources: List[Document] = Field(..., description="Retrieved source documents")
+    followups: List[str] = Field(default_factory=list, description="Suggested follow-up questions")
     mode: str = Field(..., description="Query mode used")
     response_time_ms: float = Field(..., ge=0, description="Total response time in milliseconds")
     sources_count: int = Field(..., ge=0, description="Number of sources retrieved")
+    average_quality_score: float = Field(default=0.0, ge=0, le=1, description="Average quality score of retrieved sources (0-1)")
     timestamp: datetime = Field(default_factory=datetime.utcnow, description="Response timestamp")
     cache_hit: bool = Field(default=False, description="Whether response was from cache")
     
@@ -84,12 +105,19 @@ class QueryResponse(BaseModel):
                         "title": "Example",
                         "snippet": "Paris is the capital...",
                         "relevance_score": 0.95,
+                        "quality_score": 0.85,
+                        "quality_reason": "High quality domain",
                         "metadata": {}
                     }
+                ],
+                "followups": [
+                    "What are the main tourist attractions in Paris?",
+                    "What is the population of Paris?"
                 ],
                 "mode": "hybrid",
                 "response_time_ms": 2500.5,
                 "sources_count": 1,
+                "average_quality_score": 0.85,
                 "timestamp": "2024-01-01T12:00:00",
                 "cache_hit": False
             }

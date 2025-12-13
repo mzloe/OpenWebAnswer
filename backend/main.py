@@ -6,6 +6,8 @@ Main entry point for the OpenWebAnswer backend.
 The application provides:
 - Real-time QA endpoint (POST /query)
 - Health monitoring (GET /health)
+- Background cleanup scheduler (APScheduler)
+- Analytics and monitoring endpoints
 - CORS and security middleware
 - Structured logging and error handling
 """
@@ -17,17 +19,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.openapi.utils import get_openapi
 
-from backend.core.config import Settings
+from backend.core.config import settings
 from backend.core.logging import setup_logging
-from backend.api.routes import query, health
-from backend.database.db import engine, Base
+from backend.api.routes import query, health, analytics
+from backend.database.db import engine, Base, SessionLocal
+from backend.database.repositories.chunk_repo import ChunkRepository
+from backend.jobs.cleanup_scheduler import CleanupScheduler
+from backend.jobs.scheduler import initialize_scheduler, start_scheduler, stop_scheduler
+from cache.cache_manager import CacheManager
+from embedding.embedding_engine import EmbeddingEngine
+from indexer.vector_store_manager import VectorStoreManager
 
 # Setup logging
 setup_logging()
 logger = logging.getLogger(__name__)
-
-# Initialize settings
-settings = Settings()
 
 
 # Lifespan context manager for startup/shutdown
@@ -36,7 +41,10 @@ async def lifespan(app: FastAPI):
     """
     Application lifespan context manager.
     
-    Handles startup and shutdown events.
+    Handles startup and shutdown events including:
+    - Database initialization
+    - Background scheduler setup
+    - Resource cleanup on shutdown
     """
     # Startup
     logger.info("Starting OpenWebAnswer backend...")
@@ -51,10 +59,58 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Failed to initialize database: {str(e)}", exc_info=True)
     
+    # Initialize background scheduler
+    scheduler = None
+    try:
+        logger.info("Initializing background scheduler...")
+        
+        # Create cleanup scheduler with required components
+        db_session = SessionLocal()
+        cache_manager = CacheManager(session=db_session)
+        
+        # Initialize embedding engine and chunk repository for vector store
+        embedding_engine = EmbeddingEngine()
+        chunk_repo = ChunkRepository(db_session)
+        
+        vector_store_manager = VectorStoreManager(
+            embedding_engine=embedding_engine,
+            faiss_path=settings.faiss_index_path,
+            metadata_path=settings.faiss_metadata_path,
+            chunk_repo=chunk_repo
+        )
+        
+        cleanup_scheduler = CleanupScheduler()
+        cleanup_scheduler.initialize(
+            db_session=db_session,
+            cache_manager=cache_manager,
+            vector_store_manager=vector_store_manager
+        )
+        
+        # Initialize APScheduler with cleanup jobs
+        scheduler = initialize_scheduler(
+            cleanup_scheduler=cleanup_scheduler,
+            enable_jobs=getattr(settings, 'enable_background_jobs', True)
+        )
+        
+        # Start scheduler
+        start_scheduler()
+        logger.info("Background scheduler started successfully")
+        
+    except Exception as e:
+        logger.warning(f"Failed to initialize background scheduler: {str(e)}")
+        logger.warning("Application will continue without background jobs")
+    
     yield
     
     # Shutdown
     logger.info("Shutting down OpenWebAnswer backend...")
+    
+    try:
+        if scheduler:
+            stop_scheduler()
+            logger.info("Background scheduler stopped")
+    except Exception as e:
+        logger.error(f"Error stopping scheduler: {str(e)}", exc_info=True)
 
 
 # Create FastAPI app
@@ -135,6 +191,7 @@ app.openapi = custom_openapi
 # Register API routes
 app.include_router(health.router, prefix="/api")
 app.include_router(query.router, prefix="/api")
+app.include_router(analytics.router, prefix="/api")
 
 
 # Root endpoint

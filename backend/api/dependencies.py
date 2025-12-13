@@ -13,7 +13,7 @@ from functools import lru_cache
 from sqlalchemy.orm import Session
 
 from backend.database.db import SessionLocal
-from backend.core.config import Settings
+from backend.core.config import Settings, settings
 
 
 @lru_cache()
@@ -24,7 +24,7 @@ def get_settings() -> Settings:
     Returns:
         Settings: Application configuration
     """
-    return Settings()
+    return settings
 
 
 def get_db() -> Generator[Session, None, None]:
