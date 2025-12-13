@@ -8,6 +8,7 @@ All settings can be overridden via .env file or OS environment variables.
 """
 
 from typing import Optional
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -47,11 +48,17 @@ class Settings(BaseSettings):
     # ====================
     # LLM Configuration
     # ====================
-    llm_provider: str = "openai"
+    llm_provider: str = "huggingface"
     openai_api_key: Optional[str] = None
     openai_model: str = "gpt-3.5-turbo"
     anthropic_api_key: Optional[str] = None
     anthropic_model: str = "claude-2"
+    ollama_model: str = "mistral"
+    huggingface_model: str = Field(
+        default="gpt2-medium",
+        description="Hugging Face model for text generation"
+    )
+    huggingface_use_gpu: bool = False
     
     # ====================
     # Embedding Model Configuration
@@ -65,6 +72,7 @@ class Settings(BaseSettings):
     # ====================
     vector_store_type: str = "faiss"
     faiss_index_path: str = "/app/storage/vector_store/index.faiss"
+    faiss_metadata_path: str = "/app/storage/metadata/"
     weaviate_url: str = "http://localhost:8080"
     pinecone_api_key: Optional[str] = None
     pinecone_index: Optional[str] = None
@@ -101,3 +109,7 @@ class Settings(BaseSettings):
         from_attributes = True
         # Allow extra fields from .env file (feature flags, etc.)
         extra = "ignore"
+
+
+# Create global settings instance for import
+settings = Settings()

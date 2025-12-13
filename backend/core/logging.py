@@ -11,6 +11,7 @@ Provides:
 
 import logging
 import sys
+import warnings
 from pathlib import Path
 
 
@@ -41,7 +42,10 @@ def setup_logging(log_level: str = "INFO", log_file: str = None) -> None:
         root_logger.removeHandler(handler)
     
     # Console handler with formatted output
+    # Force UTF-8 encoding on Windows to avoid UnicodeEncodeError with special characters
     console_handler = logging.StreamHandler(sys.stdout)
+    if hasattr(console_handler, 'setEncoding'):
+        console_handler.setEncoding('utf-8')
     console_handler.setLevel(log_level.upper())
     
     # Format: [LEVEL] module:function:line - message
@@ -54,7 +58,7 @@ def setup_logging(log_level: str = "INFO", log_file: str = None) -> None:
     
     # File handler if specified
     if log_file:
-        file_handler = logging.FileHandler(log_file, mode='a')
+        file_handler = logging.FileHandler(log_file, mode='a', encoding='utf-8')
         file_handler.setLevel(log_level.upper())
         file_handler.setFormatter(formatter)
         root_logger.addHandler(file_handler)
@@ -63,3 +67,10 @@ def setup_logging(log_level: str = "INFO", log_file: str = None) -> None:
     logging.getLogger("urllib3").setLevel(logging.WARNING)
     logging.getLogger("requests").setLevel(logging.WARNING)
     logging.getLogger("sqlalchemy").setLevel(logging.WARNING)
+    logging.getLogger("transformers").setLevel(logging.ERROR)
+    logging.getLogger("numpy").setLevel(logging.ERROR)
+    logging.getLogger("huggingface_hub").setLevel(logging.WARNING)
+    
+    # Suppress Python deprecation warnings
+    warnings.filterwarnings("ignore", category=DeprecationWarning)
+    warnings.filterwarnings("ignore", category=UserWarning)
